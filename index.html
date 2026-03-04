@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Fast Tracker — Ramadan Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07070f; --s1:#0f0f1c; --s2:#161628; --s3:#1e1e35;
+  --border:#252540; --text:#eeeef8; --muted:#6b6b90;
+  --accent:#7c6af5; --accent2:#a78bfa; --accent3:#c4b5fd;
+  --green:#34d399; --gold:#fbbf24; --red:#f87171; --blue:#60a5fa;
+  --teal:#2dd4bf; --moon:#a78bfa; --orange:#fb923c;
+}
+.light{--bg:#f3f2ff;--s1:#fff;--s2:#f0effe;--s3:#e8e5fc;--border:#ddd8fa;--text:#1a1830;--muted:#8b85b0;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;display:flex;justify-content:center;min-height:100vh;}
+#app{width:100%;max-width:430px;min-height:100vh;position:relative;background:var(--bg);overflow:hidden;}
+#app::before{content:'';position:fixed;inset:0;max-width:430px;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5;}
+.screen{display:none;flex-direction:column;min-height:100vh;}
+.screen.active{display:flex;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes pulse{0%,100%{box-shadow:0 16px 50px rgba(124,106,245,.35);}50%{box-shadow:0 20px 70px rgba(124,106,245,.55);}}
+@keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+@keyframes bounce{0%,80%,100%{transform:scale(.6);opacity:.4;}40%{transform:scale(1);opacity:1;}}
+@keyframes starFloat{0%,100%{transform:translateY(0) rotate(0deg);opacity:.6;}50%{transform:translateY(-8px) rotate(10deg);opacity:1;}}
+@keyframes moonGlow{0%,100%{filter:drop-shadow(0 0 8px rgba(167,139,250,.4));}50%{filter:drop-shadow(0 0 20px rgba(167,139,250,.8));}}
+
+/* ─── Onboard ─────────────────────────── */
+#onboard{padding:40px 26px;justify-content:center;background:radial-gradient(ellipse at 65% 5%,rgba(124,106,245,.18) 0%,transparent 55%),radial-gradient(ellipse at 5% 85%,rgba(45,212,191,.07) 0%,transparent 50%);}
+.ob-step{display:none;animation:fadeUp .4s ease;}
+.ob-step.active{display:block;}
+.logo-wrap{text-align:center;margin-bottom:44px;}
+.logo-icon{width:84px;height:84px;margin:0 auto 16px;background:linear-gradient(135deg,#6d5ce8,#a78bfa);border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:38px;animation:pulse 3s ease-in-out infinite;box-shadow:0 16px 50px rgba(124,106,245,.35);}
+.logo-title{font-family:'Syne',sans-serif;font-size:34px;font-weight:800;background:linear-gradient(135deg,#7c6af5,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.logo-sub{color:var(--muted);font-size:14px;margin-top:6px;}
+.ob-h{font-family:'Syne',sans-serif;font-size:27px;font-weight:800;line-height:1.2;margin-bottom:8px;}
+.ob-sub{color:var(--muted);font-size:14px;margin-bottom:26px;line-height:1.5;}
+.fld-lbl{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;}
+input[type=text],input[type=number],textarea{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:14px;padding:13px 17px;font-size:15px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s;}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,106,245,.15);}
+.goal-list{display:flex;flex-direction:column;gap:9px;margin-bottom:26px;}
+.goal-btn{background:var(--s1);border:1.5px solid var(--border);border-radius:16px;padding:15px 18px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;transition:all .2s;}
+.goal-btn:hover{border-color:var(--accent);background:var(--s2);}
+.goal-btn.sel{border-color:var(--accent);background:rgba(124,106,245,.1);color:var(--accent3);}
+.goal-icon{font-size:22px;flex-shrink:0;}
+.mode-list{display:flex;flex-direction:column;gap:8px;margin-bottom:26px;}
+.mode-btn{background:var(--s1);border:1.5px solid var(--border);border-radius:15px;padding:13px 17px;color:var(--text);font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all .2s;}
+.mode-btn:hover{border-color:var(--accent);}
+.mode-btn.sel{border-color:var(--accent);background:rgba(124,106,245,.1);}
+.mode-nm{font-size:16px;font-weight:700;font-family:'Syne',sans-serif;}
+.mode-ds{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* ─── Buttons ─────────────────────────── */
+.btn{width:100%;background:linear-gradient(135deg,#6d5ce8,#a78bfa);color:#fff;border:none;border-radius:50px;padding:15px 26px;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.02em;box-shadow:0 8px 28px rgba(124,106,245,.32);}
+.btn:hover{transform:translateY(-1px);box-shadow:0 12px 36px rgba(124,106,245,.42);}
+.btn:active{transform:translateY(0);}
+.btn:disabled{opacity:.45;cursor:default;transform:none;}
+.btn-out{background:transparent;color:var(--accent2);border:1.5px solid var(--accent);border-radius:50px;padding:13px 22px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-out:hover{background:rgba(124,106,245,.1);}
+.btn-red{background:linear-gradient(135deg,#dc2626,#f87171);color:#fff;border:none;border-radius:50px;padding:13px 22px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(220,38,38,.28);}
+.btn-blue{background:linear-gradient(135deg,#0ea5e9,#38bdf8);color:#fff;border:none;border-radius:50px;padding:13px 22px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(14,165,233,.28);width:100%;}
+.btn-gold{background:linear-gradient(135deg,#d97706,#fbbf24);color:#fff;border:none;border-radius:50px;padding:13px 22px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(217,119,6,.28);width:100%;}
+.btn-sm{padding:10px 18px;font-size:14px;width:auto;border-radius:12px;}
+.row{display:flex;gap:10px;}
+.row>*{flex:1;}
+
+/* ─── Header ──────────────────────────── */
+.hdr{padding:18px 18px 12px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);z-index:100;border-bottom:1px solid var(--border);}
+.hdr-logo{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;background:linear-gradient(135deg,#7c6af5,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hdr-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+.hdr-right{display:flex;gap:7px;align-items:center;}
+.badge{border-radius:20px;padding:6px 11px;font-size:13px;font-weight:700;}
+.streak-badge{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.25);color:var(--gold);}
+.ramadan-badge{background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.25);color:var(--moon);}
+.icon-btn{background:var(--s1);border:1px solid var(--border);border-radius:11px;padding:7px 10px;cursor:pointer;font-size:16px;color:var(--text);transition:all .2s;}
+.icon-btn:hover{border-color:var(--accent);}
+
+/* ─── Tabs ────────────────────────────── */
+.tab-c{display:none;padding:18px 18px 0;animation:fadeUp .3s ease;}
+.tab-c.active{display:block;}
+.scroll{overflow-y:auto;max-height:calc(100vh - 130px);padding-bottom:20px;}
+
+/* ─── Card ────────────────────────────── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:18px;margin-bottom:13px;}
+.card-h{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:13px;}
+.card-accent{background:rgba(124,106,245,.07);border:1px solid rgba(124,106,245,.18);}
+.card-green{background:rgba(52,211,153,.05);border:1px solid rgba(52,211,153,.18);}
+.card-gold{background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.18);}
+.card-teal{background:rgba(45,212,191,.05);border:1px solid rgba(45,212,191,.18);}
+
+/* ─── Timer ring ──────────────────────── */
+.timer-card{background:var(--s1);border:1px solid var(--border);border-radius:24px;padding:30px 18px;margin-bottom:13px;text-align:center;}
+.ring-wrap{position:relative;display:inline-block;margin-bottom:22px;}
+.ring-svg{transform:rotate(-90deg);}
+.ring-bg{fill:none;stroke:var(--s3);stroke-width:10;}
+.ring-prog{fill:none;stroke:url(#rg);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 1s linear;}
+.ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;}
+.t-time{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1;}
+.t-lbl{font-size:12px;color:var(--muted);margin-top:4px;}
+.t-pct{font-size:14px;color:var(--accent2);font-weight:700;margin-top:3px;}
+.t-status{color:var(--muted);font-size:14px;margin-bottom:18px;}
+
+/* ─── Mode pills ──────────────────────── */
+.pills{display:flex;gap:7px;overflow-x:auto;padding-bottom:7px;margin-bottom:13px;scrollbar-width:none;}
+.pills::-webkit-scrollbar{display:none;}
+.pill{background:var(--s1);border:1.5px solid var(--border);border-radius:50px;padding:7px 14px;font-size:13px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;white-space:nowrap;color:var(--text);transition:all .2s;flex-shrink:0;}
+.pill.active{background:linear-gradient(135deg,#7c6af5,#a78bfa);border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(124,106,245,.28);}
+
+/* ─── Mood ────────────────────────────── */
+.mood-row{display:flex;gap:7px;flex-wrap:wrap;}
+.mood-btn{background:var(--s2);border:1.5px solid var(--border);border-radius:20px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text);transition:all .2s;font-family:'DM Sans',sans-serif;}
+.mood-btn.active{background:linear-gradient(135deg,#7c6af5,#a78bfa);border-color:transparent;color:#fff;}
+
+/* ─── Progress ────────────────────────── */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px;}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:14px 10px;text-align:center;}
+.stat-i{font-size:22px;margin-bottom:5px;}
+.stat-v{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent2);line-height:1;}
+.stat-l{font-size:11px;color:var(--muted);margin-top:4px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cal-hdr{font-size:10px;font-weight:700;color:var(--muted);text-align:center;padding:3px 0;letter-spacing:.04em;}
+.cal-day{aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;}
+.cal-day.fasted{background:rgba(52,211,153,.14);color:var(--green);font-weight:700;}
+.cal-day.today{background:linear-gradient(135deg,#7c6af5,#a78bfa);color:#fff;font-weight:800;}
+.cal-day.empty{opacity:0;}
+.cal-day.pray{background:rgba(167,139,250,.12);color:var(--moon);font-weight:700;}
+.cal-leg{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;}
+.cal-li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.cal-dot{width:9px;height:9px;border-radius:3px;}
+
+/* ─── Water ───────────────────────────── */
+.water-hero{text-align:center;padding:28px 18px;}
+.water-num{font-family:'Syne',sans-serif;font-size:60px;font-weight:900;color:var(--blue);line-height:1;}
+.water-bar-w{background:var(--s2);border-radius:50px;height:11px;overflow:hidden;margin:16px 0 22px;}
+.water-bar{height:100%;border-radius:50px;background:linear-gradient(90deg,#0ea5e9,#38bdf8);transition:width .4s ease;}
+.w-btns{display:flex;gap:10px;}
+.w-sub{background:transparent;border:1.5px solid #0ea5e9;color:#0ea5e9;border-radius:50px;padding:13px 20px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;}
+
+/* ─── AI ──────────────────────────────── */
+.ai-hero{background:linear-gradient(135deg,rgba(124,106,245,.13),rgba(167,139,250,.07));border:1px solid rgba(124,106,245,.22);border-radius:20px;padding:22px;margin-bottom:13px;}
+.ai-hd{display:flex;gap:13px;align-items:flex-start;margin-bottom:16px;}
+.ai-icon{font-size:40px;flex-shrink:0;}
+.ai-t{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--accent2);margin-bottom:3px;}
+.ai-d{font-size:13px;color:var(--muted);line-height:1.5;}
+.ai-res{background:var(--s1);border-radius:14px;padding:15px;font-size:14px;line-height:1.75;color:var(--text);margin-top:13px;border:1px solid var(--border);}
+.ai-res-lbl{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px;}
+.dots{display:flex;gap:5px;justify-content:center;padding:18px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:bounce 1.2s ease-in-out infinite;}
+.dot:nth-child(2){animation-delay:.2s;}.dot:nth-child(3){animation-delay:.4s;}
+.pr-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);}
+.pr-k{color:var(--muted);font-size:13px;}.pr-v{font-weight:600;font-size:13px;}
+.safe-item{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:9px;display:flex;gap:7px;}
+.safe-item.warn{color:var(--red);}
+
+/* ─── RAMADAN ──────────────────────────── */
+.ram-hero{background:linear-gradient(160deg,#07111e 0%,#080d18 100%);border:1px solid #152038;border-radius:24px;padding:26px 22px;margin-bottom:13px;position:relative;overflow:hidden;text-align:center;}
+.star1{position:absolute;top:14px;right:18px;font-size:20px;animation:starFloat 4s ease-in-out infinite;}
+.star2{position:absolute;top:30px;right:46px;font-size:12px;animation:starFloat 5s ease-in-out infinite .5s;}
+.star3{position:absolute;bottom:20px;left:16px;font-size:14px;animation:starFloat 3.5s ease-in-out infinite 1s;}
+.star4{position:absolute;bottom:40px;left:44px;font-size:9px;animation:starFloat 4.5s ease-in-out infinite .3s;}
+.ram-moon{font-size:56px;animation:moonGlow 3s ease-in-out infinite;display:block;margin-bottom:10px;}
+.ram-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:#fff;margin-bottom:5px;}
+.ram-loc{color:#60a5fa;font-size:13px;margin-bottom:4px;}
+.ram-day{font-size:13px;color:rgba(255,255,255,.5);margin-bottom:22px;}
+.ram-times{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:16px;}
+.rt-card{border-radius:16px;padding:16px;}
+.rt-card.s{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.2);}
+.rt-card.i{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.2);}
+.rt-ic{font-size:22px;margin-bottom:5px;}
+.rt-t{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;}
+.rt-t.s{color:#60a5fa;}.rt-t.i{color:#fbbf24;}
+.rt-l{font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;}
+.rt-window{display:inline-block;background:rgba(167,139,250,.15);border:1px solid rgba(167,139,250,.3);border-radius:20px;padding:8px 20px;color:var(--moon);font-size:14px;font-weight:600;}
+/* Iftar countdown */
+.iftar-cd{background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:22px;text-align:center;margin-bottom:13px;}
+.cd-lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+.cd-time{font-family:'Syne',sans-serif;font-size:44px;font-weight:900;color:var(--gold);line-height:1;}
+.cd-sub{font-size:12px;color:var(--muted);margin-top:6px;}
+.cd-segments{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;}
+.cd-seg{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center;}
+.cd-seg-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--gold);line-height:1;}
+.cd-seg-lbl{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.05em;}
+/* Prayer times */
+.pray-grid{display:flex;flex-direction:column;gap:0;}
+.pray-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);}
+.pray-row:last-child{border:none;}
+.pray-name{font-size:15px;font-weight:600;}
+.pray-time{font-size:14px;color:var(--accent2);font-weight:700;}
+.pray-row.current{background:rgba(124,106,245,.07);border-radius:10px;padding:11px 10px;margin:0 -10px;}
+.pray-row.current .pray-name{color:var(--accent2);}
+.pray-tag{font-size:10px;background:rgba(124,106,245,.15);color:var(--accent2);border-radius:10px;padding:2px 8px;font-weight:700;}
+/* Suhoor / Iftar meal planner */
+.meal-tabs{display:flex;gap:7px;margin-bottom:14px;}
+.mtab{flex:1;padding:9px;border:1.5px solid var(--border);border-radius:12px;background:var(--s2);color:var(--muted);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;text-align:center;transition:all .2s;}
+.mtab.active{background:linear-gradient(135deg,#7c6af5,#a78bfa);border-color:transparent;color:#fff;}
+.meal-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.meal-item:last-child{border:none;}
+.meal-ic{font-size:22px;flex-shrink:0;margin-top:1px;}
+.meal-nm{font-size:14px;font-weight:600;}
+.meal-ds{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4;}
+/* Duas */
+.dua-card{background:rgba(52,211,153,.05);border:1px solid rgba(52,211,153,.18);border-radius:20px;padding:18px;margin-bottom:13px;}
+.dua-lbl{font-size:11px;font-weight:700;color:var(--green);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:5px;}
+.dua-arabic{font-size:17px;line-height:2;color:var(--text);text-align:right;direction:rtl;margin-bottom:8px;}
+.dua-trans{font-size:13px;color:var(--muted);line-height:1.6;font-style:italic;}
+.dua-nav{display:flex;gap:8px;margin-top:12px;}
+.dua-nav button{flex:1;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:8px;cursor:pointer;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;}
+/* Ramadan calendar mini */
+.ram-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:10px;}
+.ram-cal-day{aspect-ratio:1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:500;cursor:pointer;transition:all .2s;}
+.ram-cal-day.done{background:rgba(52,211,153,.14);color:var(--green);}
+.ram-cal-day.today{background:linear-gradient(135deg,#7c6af5,#a78bfa);color:#fff;font-weight:800;}
+.ram-cal-day.future{color:var(--muted);}
+.ram-cal-day .hday{font-size:8px;color:var(--muted);line-height:1;}
+/* Motivational streak */
+.streak-card{background:linear-gradient(135deg,rgba(251,191,36,.1),rgba(251,191,36,.05));border:1px solid rgba(251,191,36,.2);border-radius:20px;padding:18px;margin-bottom:13px;text-align:center;}
+.streak-num{font-family:'Syne',sans-serif;font-size:52px;font-weight:900;color:var(--gold);line-height:1;}
+.streak-lbl{font-size:14px;color:var(--muted);margin-top:4px;}
+.streak-msg{font-size:15px;font-weight:600;color:var(--text);margin-top:10px;line-height:1.5;}
+/* Tips carousel */
+.tip-card{background:rgba(124,106,245,.07);border:1px solid rgba(124,106,245,.18);border-radius:16px;padding:15px;margin-bottom:13px;}
+.tip-lbl{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px;}
+.tip-txt{font-size:13px;color:var(--text);line-height:1.6;}
+
+/* ─── Community ────────────────────────── */
+.comm-banner{background:linear-gradient(135deg,#7c6af5,#a78bfa);border-radius:20px;padding:18px;margin-bottom:13px;color:#fff;}
+.comm-banner h3{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;margin-bottom:3px;}
+.comm-banner p{font-size:13px;opacity:.85;}
+.post-card{background:var(--s1);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:11px;}
+.post-hdr{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.post-av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#7c6af5,#a78bfa);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;font-family:'Syne',sans-serif;flex-shrink:0;}
+.post-user{font-weight:700;font-size:14px;}
+.post-time{font-size:11px;color:var(--muted);}
+.post-tag{font-size:10px;background:rgba(167,139,250,.12);color:var(--moon);border-radius:8px;padding:2px 7px;font-weight:700;margin-left:6px;}
+.post-txt{font-size:14px;line-height:1.55;color:var(--text);margin-bottom:11px;}
+.like-btn{background:transparent;border:none;cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;font-family:'DM Sans',sans-serif;transition:color .2s;padding:0;}
+.like-btn.liked{color:var(--red);}
+
+/* ─── Bottom nav ───────────────────────── */
+.bnav{position:fixed;bottom:0;width:100%;max-width:430px;background:var(--s1);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 4px 14px;z-index:200;}
+.nbtn{background:transparent;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 8px;border-radius:12px;color:var(--muted);font-family:'DM Sans',sans-serif;transition:all .2s;}
+.nbtn.active{color:var(--accent2);}
+.nbtn:hover{background:var(--s2);}
+.n-ic{font-size:20px;line-height:1;}
+.n-lbl{font-size:10px;font-weight:600;white-space:nowrap;}
+.n-dot{width:4px;height:4px;border-radius:50%;background:var(--accent);display:none;}
+.nbtn.active .n-dot{display:block;}
+
+/* ─── Toast ────────────────────────────── */
+.toast{position:fixed;top:78px;left:50%;transform:translateX(-50%) translateY(-16px);background:var(--green);color:#fff;border-radius:50px;padding:10px 22px;font-size:14px;font-weight:700;font-family:'Syne',sans-serif;z-index:9999;opacity:0;transition:all .3s;white-space:nowrap;box-shadow:0 8px 22px rgba(52,211,153,.38);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.divider{height:1px;background:var(--border);margin:10px 0;}
+.progress-bar-w{background:var(--s2);border-radius:50px;height:8px;overflow:hidden;}
+.progress-bar{height:100%;border-radius:50px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s ease;}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="toast" id="toast"></div>
+
+<!-- ═══ ONBOARD ═══ -->
+<div class="screen active" id="onboard">
+
+  <div class="ob-step active" id="ob0">
+    <div class="logo-wrap">
+      <div class="logo-icon">🌙</div>
+      <div class="logo-title">Fast Tracker</div>
+      <div class="logo-sub">Ramadan Edition · رمضان كريم</div>
+    </div>
+    <div class="fld-lbl">Your name</div>
+    <input type="text" id="nameInput" placeholder="Enter your name..." style="margin-bottom:26px">
+    <button class="btn" onclick="goOb(1)">Get Started →</button>
+  </div>
+
+  <div class="ob-step" id="ob1">
+    <div class="ob-h" id="ob1H">What's your goal?</div>
+    <div class="ob-sub">Personalize your fasting experience</div>
+    <div class="goal-list">
+      <button class="goal-btn" onclick="selGoal(this,'Ramadan Fasting')"><span class="goal-icon">🌙</span><div><div style="font-weight:700">Ramadan Fasting</div><div style="font-size:12px;color:var(--muted);margin-top:2px">Suhoor to Iftar spiritual fast</div></div></button>
+      <button class="goal-btn" onclick="selGoal(this,'Spiritual Growth')"><span class="goal-icon">🤲</span><div><div style="font-weight:700">Spiritual Growth</div><div style="font-size:12px;color:var(--muted);margin-top:2px">Deepen connection through fasting</div></div></button>
+      <button class="goal-btn" onclick="selGoal(this,'Intermittent Fasting')"><span class="goal-icon">⚡</span><div><div style="font-weight:700">Intermittent Fasting</div><div style="font-size:12px;color:var(--muted);margin-top:2px">16:8, 18:6, custom plans</div></div></button>
+      <button class="goal-btn" onclick="selGoal(this,'Discipline & Mindfulness')"><span class="goal-icon">🧘</span><div><div style="font-weight:700">Discipline & Mindfulness</div><div style="font-size:12px;color:var(--muted);margin-top:2px">Build mental strength daily</div></div></button>
+    </div>
+    <button class="btn" id="ob1next" onclick="goOb(2)" disabled>Continue →</button>
+  </div>
+
+  <div class="ob-step" id="ob2">
+    <div class="ob-h">Choose fasting style</div>
+    <div class="ob-sub">You can switch anytime</div>
+    <div class="mode-list" id="obModeList">
+      <button class="mode-btn sel" onclick="selMode(this,'🌙 Ramadan',15)"><div><div class="mode-nm">🌙 Ramadan</div><div class="mode-ds">Suhoor to Iftar · Abu Dhabi</div></div><span style="color:var(--muted)">→</span></button>
+      <button class="mode-btn" onclick="selMode(this,'16:8',16)"><div><div class="mode-nm">16:8</div><div class="mode-ds">Popular intermittent fasting</div></div><span style="color:var(--muted)">→</span></button>
+      <button class="mode-btn" onclick="selMode(this,'18:6',18)"><div><div class="mode-nm">18:6</div><div class="mode-ds">Advanced fat-burning protocol</div></div><span style="color:var(--muted)">→</span></button>
+      <button class="mode-btn" onclick="selMode(this,'20:4',20)"><div><div class="mode-nm">20:4</div><div class="mode-ds">Warrior diet</div></div><span style="color:var(--muted)">→</span></button>
+      <button class="mode-btn" onclick="selMode(this,'OMAD',23)"><div><div class="mode-nm">OMAD</div><div class="mode-ds">One meal a day</div></div><span style="color:var(--muted)">→</span></button>
+      <button class="mode-btn" onclick="selMode(this,'Custom',0)"><div><div class="mode-nm">Custom ✏️</div><div class="mode-ds">Set your own duration</div></div><span style="color:var(--muted)">→</span></button>
+    </div>
+    <button class="btn" onclick="launch()">Start Fasting 🌙</button>
+  </div>
+
+</div>
+
+<!-- ═══ MAIN APP ═══ -->
+<div class="screen" id="main">
+
+  <div class="hdr">
+    <div>
+      <div class="hdr-logo">Fast Tracker 🌙</div>
+      <div class="hdr-sub" id="hdrSub">Loading...</div>
+    </div>
+    <div class="hdr-right">
+      <div class="badge streak-badge">🔥 <span id="streakN">3</span></div>
+      <div class="badge ramadan-badge">🌙 R</div>
+      <button class="icon-btn" onclick="toggleDark()" id="dkBtn">☀️</button>
+    </div>
+  </div>
+
+  <div class="scroll">
+
+    <!-- ── TIMER TAB ── -->
+    <div class="tab-c active" id="tab-timer">
+      <div class="pills">
+        <button class="pill active" onclick="swMode(this,'🌙 Ramadan',15)">🌙 Ramadan</button>
+        <button class="pill" onclick="swMode(this,'16:8',16)">16:8</button>
+        <button class="pill" onclick="swMode(this,'18:6',18)">18:6</button>
+        <button class="pill" onclick="swMode(this,'20:4',20)">20:4</button>
+        <button class="pill" onclick="swMode(this,'OMAD',23)">OMAD</button>
+        <button class="pill" onclick="swMode(this,'Custom',0)">Custom</button>
+      </div>
+      <div style="display:none" id="customRow2">
+        <div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:13px;">
+          <span style="color:var(--muted);font-size:14px;flex-shrink:0">Hours:</span>
+          <input type="number" id="custH" value="16" min="1" max="23" style="width:80px;text-align:center" onchange="setCustH(this.value)">
+        </div>
+      </div>
+      <div class="timer-card">
+        <div class="ring-wrap">
+          <svg class="ring-svg" width="196" height="196" viewBox="0 0 196 196">
+            <defs>
+              <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#6d5ce8"/>
+                <stop offset="100%" stop-color="#c4b5fd"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="98" cy="98" r="82"/>
+            <circle class="ring-prog" id="ringP" cx="98" cy="98" r="82" stroke-dasharray="515" stroke-dashoffset="515"/>
+          </svg>
+          <div class="ring-center">
+            <div class="t-time" id="tDisp">00:00:00</div>
+            <div class="t-lbl" id="tGoal">of 15h goal</div>
+            <div class="t-pct" id="tPct">0%</div>
+          </div>
+        </div>
+        <div class="t-status" id="tStatus">Ready · 🌙 Ramadan</div>
+        <div id="startWrap"><button class="btn" onclick="startFast()">Start Fast ⚡</button></div>
+        <div id="peBtns" style="display:none" class="row">
+          <button class="btn-out" id="pauseBtn" onclick="togPause()">⏸ Pause</button>
+          <button class="btn-red" onclick="endFast()">End Fast</button>
+        </div>
+      </div>
+
+      <!-- Mood -->
+      <div class="card">
+        <div class="card-h">How are you feeling? ✨</div>
+        <div class="mood-row" id="moodRow">
+          <button class="mood-btn" onclick="setMood(this,'😄 Great')">😄 Great</button>
+          <button class="mood-btn" onclick="setMood(this,'🙂 Good')">🙂 Good</button>
+          <button class="mood-btn" onclick="setMood(this,'😐 Okay')">😐 Okay</button>
+          <button class="mood-btn" onclick="setMood(this,'😔 Tired')">😔 Tired</button>
+          <button class="mood-btn" onclick="setMood(this,'😫 Rough')">😫 Rough</button>
+        </div>
+      </div>
+
+      <!-- Today's Tip -->
+      <div class="tip-card">
+        <div class="tip-lbl">💡 Today's Tip</div>
+        <div class="tip-txt" id="tipTxt"></div>
+      </div>
+    </div>
+
+    <!-- ── PROGRESS TAB ── -->
+    <div class="tab-c" id="tab-progress">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-i">🔥</div><div class="stat-v" id="pStreak">3</div><div class="stat-l">Day Streak</div></div>
+        <div class="stat-card"><div class="stat-i">📅</div><div class="stat-v">18</div><div class="stat-l">Total Fasts</div></div>
+        <div class="stat-card"><div class="stat-i">⏱</div><div class="stat-v">15.4h</div><div class="stat-l">Avg Duration</div></div>
+      </div>
+
+      <!-- Ramadan Progress -->
+      <div class="card card-accent">
+        <div class="card-h" style="color:var(--accent2)">🌙 Ramadan 2026 Progress</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:13px;color:var(--muted)">Day <span id="ramDay">5</span> of 30</span>
+          <span style="font-size:13px;font-weight:700;color:var(--accent2)"><span id="ramPct">16</span>%</span>
+        </div>
+        <div class="progress-bar-w"><div class="progress-bar" id="ramBar" style="width:16%"></div></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center">25 days remaining • رمضان كريم</div>
+      </div>
+
+      <!-- March Calendar -->
+      <div class="card">
+        <div class="card-h">📅 Ramadan Calendar — March 2026</div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-leg">
+          <div class="cal-li"><div class="cal-dot" style="background:rgba(52,211,153,.5)"></div>Fasted</div>
+          <div class="cal-li"><div class="cal-dot" style="background:rgba(167,139,250,.5)"></div>Prayer</div>
+          <div class="cal-li"><div class="cal-dot" style="background:linear-gradient(135deg,#7c6af5,#a78bfa)"></div>Today</div>
+        </div>
+      </div>
+
+      <!-- Mood log -->
+      <div class="card">
+        <div class="card-h">😄 Mood History</div>
+        <div id="moodLog">
+          <div class="pr-row"><span class="pr-k">Mar 4</span><span class="pr-v">😄 Great</span></div>
+          <div class="pr-row"><span class="pr-k">Mar 3</span><span class="pr-v">🙂 Good</span></div>
+          <div class="pr-row"><span class="pr-k">Mar 2</span><span class="pr-v">😐 Okay</span></div>
+          <div class="pr-row" style="border:none"><span class="pr-k">Mar 1</span><span class="pr-v">😄 Great</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── WATER TAB ── -->
+    <div class="tab-c" id="tab-water">
+      <div class="card">
+        <div class="water-hero">
+          <div style="font-size:50px;margin-bottom:7px">💧</div>
+          <div class="water-num"><span id="wCount">0</span><span style="font-size:22px;color:var(--muted)">/8</span></div>
+          <div style="color:var(--muted);font-size:15px;margin-bottom:4px">glasses today</div>
+          <div class="water-bar-w"><div class="water-bar" id="wBar" style="width:0%"></div></div>
+          <div class="w-btns">
+            <button class="btn-blue" onclick="addW()">+ Add Glass 💧</button>
+            <button class="w-sub" onclick="remW()">−</button>
+          </div>
+          <div id="wSuccess" style="display:none;color:var(--green);font-weight:700;margin-top:14px;font-size:14px">🎉 Goal reached! Excellent hydration!</div>
+        </div>
+      </div>
+      <!-- Ramadan hydration strategy -->
+      <div class="card card-teal">
+        <div class="card-h" style="color:var(--teal)">🌊 Ramadan Hydration Strategy</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px">During Ramadan, spread your 8 glasses across the non-fasting window (Iftar to Suhoor). Here's the ideal schedule:</div>
+        <div id="hydrationSchedule"></div>
+      </div>
+      <div class="card">
+        <div class="card-h">💡 Hydration Tips for Ramadan</div>
+        <div class="safe-item">💧 Drink 2 glasses at Iftar (water first, then juice).</div>
+        <div class="safe-item">🍉 Eat water-rich foods like watermelon, cucumber & soup.</div>
+        <div class="safe-item">☕ Avoid caffeine — it dehydrates. Opt for herbal tea.</div>
+        <div class="safe-item">🧂 Add a small pinch of salt to water to retain fluids longer.</div>
+        <div class="safe-item">🌙 Drink 1–2 glasses at Suhoor with dates for slow energy release.</div>
+      </div>
+    </div>
+
+    <!-- ── RAMADAN TAB ── -->
+    <div class="tab-c" id="tab-ramadan">
+
+      <!-- Hero -->
+      <div class="ram-hero">
+        <span class="star1">⭐</span><span class="star2">✨</span><span class="star3">🌟</span><span class="star4">⭐</span>
+        <span class="ram-moon">🌙</span>
+        <div class="ram-title">رمضان كريم</div>
+        <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:#fff;margin-bottom:5px">Ramadan Mubarak</div>
+        <div class="ram-loc">📍 Abu Dhabi, UAE</div>
+        <div class="ram-day" id="ramDateLbl">Thursday, 5 March 2026 · 5 Ramadan 1447H</div>
+        <div class="ram-times">
+          <div class="rt-card s">
+            <div class="rt-ic">🌅</div>
+            <div class="rt-t s">04:12</div>
+            <div class="rt-l">Suhoor ends (Fajr)</div>
+          </div>
+          <div class="rt-card i">
+            <div class="rt-ic">🌇</div>
+            <div class="rt-t i">18:47</div>
+            <div class="rt-l">Iftar (Maghrib)</div>
+          </div>
+        </div>
+        <div class="rt-window">🕐 14h 35m fasting window</div>
+      </div>
+
+      <!-- Countdown -->
+      <div class="iftar-cd">
+        <div class="cd-lbl">⏳ Time Until Iftar</div>
+        <div class="cd-segments">
+          <div class="cd-seg"><div class="cd-seg-val" id="cdH">--</div><div class="cd-seg-lbl">Hours</div></div>
+          <div class="cd-seg"><div class="cd-seg-val" id="cdM">--</div><div class="cd-seg-lbl">Mins</div></div>
+          <div class="cd-seg"><div class="cd-seg-val" id="cdS">--</div><div class="cd-seg-lbl">Secs</div></div>
+        </div>
+        <div class="cd-sub" id="cdMsg">Stay strong — every moment of fasting is rewarded 🤲</div>
+      </div>
+
+      <!-- Prayer Times -->
+      <div class="card">
+        <div class="card-h">🕌 Prayer Times — Abu Dhabi</div>
+        <div class="pray-grid" id="prayGrid"></div>
+      </div>
+
+      <!-- Ramadan 30-day mini calendar -->
+      <div class="card">
+        <div class="card-h">📅 Ramadan 30-Day Tracker</div>
+        <div class="ram-cal-grid" id="ramCalGrid"></div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+          <div class="cal-li"><div class="cal-dot" style="background:rgba(52,211,153,.5)"></div>Completed</div>
+          <div class="cal-li"><div class="cal-dot" style="background:linear-gradient(135deg,#7c6af5,#a78bfa)"></div>Today</div>
+          <div class="cal-li"><div class="cal-dot" style="background:var(--s3)"></div>Upcoming</div>
+        </div>
+      </div>
+
+      <!-- Suhoor / Iftar Planner -->
+      <div class="card">
+        <div class="card-h">🍽️ Meal Planner</div>
+        <div class="meal-tabs">
+          <button class="mtab active" onclick="swMealTab(this,'suhoor')">🌅 Suhoor</button>
+          <button class="mtab" onclick="swMealTab(this,'iftar')">🌇 Iftar</button>
+        </div>
+        <div id="mealContent"></div>
+      </div>
+
+      <!-- Daily Dua -->
+      <div class="dua-card">
+        <div class="dua-lbl">📿 Daily Dua — Day <span id="duaDay">5</span></div>
+        <div class="dua-arabic" id="duaArabic"></div>
+        <div class="dua-trans" id="duaTrans"></div>
+        <div class="dua-nav">
+          <button onclick="prevDua()">← Previous</button>
+          <button onclick="nextDua()">Next →</button>
+        </div>
+      </div>
+
+      <!-- Ramadan streak -->
+      <div class="streak-card">
+        <div style="font-size:24px;margin-bottom:4px">🔥</div>
+        <div class="streak-num" id="ramStreakN">5</div>
+        <div class="streak-lbl">consecutive Ramadan fasts</div>
+        <div class="streak-msg" id="ramStreakMsg"></div>
+      </div>
+
+      <!-- Tips for Ramadan -->
+      <div class="card card-gold">
+        <div class="card-h" style="color:var(--gold)">⭐ Ramadan Guidance</div>
+        <div class="safe-item">🥣 Eat a balanced Suhoor — oats, eggs, dates & water sustain you for hours.</div>
+        <div class="safe-item">🌴 Break fast with odd number of dates — following the blessed Sunnah.</div>
+        <div class="safe-item">🥗 Avoid heavy fried foods at Iftar — your body needs gentle rehydration first.</div>
+        <div class="safe-item">🤲 The last hour before Iftar is the time of accepted duas — make the most of it.</div>
+        <div class="safe-item">🕌 Taraweeh prayers keep you spiritually and physically active.</div>
+        <div class="safe-item">😴 Take a short nap after Suhoor to maintain energy throughout the day.</div>
+        <div class="safe-item">📖 Read at least one Juz of Quran daily to complete it in 30 days.</div>
+      </div>
+    </div>
+
+    <!-- ── AI COACH TAB ── -->
+    <div class="tab-c" id="tab-ai">
+      <div class="ai-hero">
+        <div class="ai-hd">
+          <div class="ai-icon">🤖</div>
+          <div>
+            <div class="ai-t">AI Fasting Coach</div>
+            <div class="ai-d">Personalized Ramadan & fasting advice based on your habits</div>
+          </div>
+        </div>
+        <button class="btn" id="aiBtn" onclick="getAI()">✨ Get Personalized Guidance</button>
+        <div id="aiLoad" style="display:none" class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+        <div class="ai-res" id="aiRes" style="display:none">
+          <div class="ai-res-lbl">Your Coach Says:</div>
+          <div id="aiTxt"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h">📊 Your Profile</div>
+        <div class="pr-row"><span class="pr-k">Name</span><span class="pr-v" id="prName">—</span></div>
+        <div class="pr-row"><span class="pr-k">Goal</span><span class="pr-v" id="prGoal">—</span></div>
+        <div class="pr-row"><span class="pr-k">Mode</span><span class="pr-v" id="prMode">🌙 Ramadan</span></div>
+        <div class="pr-row"><span class="pr-k">Streak</span><span class="pr-v"><span id="prStreak">3</span> days</span></div>
+        <div class="pr-row"><span class="pr-k">Today's Mood</span><span class="pr-v" id="prMood">Not logged</span></div>
+        <div class="pr-row" style="border:none"><span class="pr-k">Water Today</span><span class="pr-v"><span id="prWater">0</span>/8 glasses</span></div>
+      </div>
+      <div class="card">
+        <div class="card-h">🛡️ Safety Guidelines</div>
+        <div class="safe-item">⚠️ Consult your doctor before fasting if you have a medical condition.</div>
+        <div class="safe-item">⚠️ Pregnant women, the elderly, and ill persons are exempt from Ramadan fasting.</div>
+        <div class="safe-item">⚠️ Break your fast immediately if you feel faint, severely dizzy or unwell.</div>
+        <div class="safe-item warn">⚠️ Children under 12 and those with diabetes should not fast without medical supervision.</div>
+      </div>
+    </div>
+
+    <!-- ── COMMUNITY TAB ── -->
+    <div class="tab-c" id="tab-community">
+      <div class="comm-banner">
+        <h3>🌍 Fasting Community</h3>
+        <p>12,400+ fasters sharing their Ramadan journey</p>
+      </div>
+      <div id="postsFeed"></div>
+      <div class="card">
+        <div class="card-h">✍️ Share Your Journey</div>
+        <textarea id="postIn" rows="3" placeholder="How's your Ramadan going? Share a tip, dua, or update..." style="margin-bottom:12px;resize:none"></textarea>
+        <button class="btn" onclick="addPost()">Post to Community 🌍</button>
+      </div>
+    </div>
+
+  </div><!-- end scroll -->
+
+  <nav class="bnav">
+    <button class="nbtn active" onclick="swTab('timer',this)"><div class="n-ic">⏱</div><div class="n-lbl">Timer</div><div class="n-dot"></div></button>
+    <button class="nbtn" onclick="swTab('progress',this)"><div class="n-ic">📊</div><div class="n-lbl">Progress</div><div class="n-dot"></div></button>
+    <button class="nbtn" onclick="swTab('water',this)"><div class="n-ic">💧</div><div class="n-lbl">Water</div><div class="n-dot"></div></button>
+    <button class="nbtn" onclick="swTab('ramadan',this)"><div class="n-ic">🌙</div><div class="n-lbl">Ramadan</div><div class="n-dot"></div></button>
+    <button class="nbtn" onclick="swTab('ai',this)"><div class="n-ic">🤖</div><div class="n-lbl">AI Coach</div><div class="n-dot"></div></button>
+    <button class="nbtn" onclick="swTab('community',this)"><div class="n-ic">🌍</div><div class="n-lbl">Community</div><div class="n-dot"></div></button>
+  </nav>
+</div>
+</div>
+
+<script>
+// ─── Data ────────────────────────────────────────────────────────────────────
+const S = {
+  dark:true, name:'', goal:'', mode:'🌙 Ramadan', modeH:15, custH:16,
+  active:false, paused:false, elapsed:0, streak:3, water:0,
+  mood:'', likedPosts:[], timerIv:null,
+  fastedDays:[1,2,3,4,5,7,8,9,10,12,13,14,15,16,19,20,21,22],
+  duaIdx:0,
+  mealTab:'suhoor',
+};
+
+const TIPS = [
+  "💧 Drink water at Suhoor — even if you're not thirsty. Dehydration is the #1 enemy of fasting.",
+  "🥗 Break your fast with light food. Dates + water + a light soup is ideal before full Iftar.",
+  "😴 A short nap (20 min) after Suhoor helps maintain energy and focus throughout the fasting day.",
+  "🤲 The last hour before Iftar is blessed — use it for dua, dhikr and Quran recitation.",
+  "☕ Avoid caffeine during Ramadan — it dehydrates and disrupts sleep quality significantly.",
+  "📖 Read one Juz per day and you'll complete the Quran by Eid — just 20 minutes a day.",
+  "🧘 Practice deep breathing if hunger pangs hit hard — it activates the parasympathetic system.",
+  "🌙 Suhoor is a blessed meal — the Prophet (ﷺ) encouraged it even with just a sip of water.",
+];
+
+const DUAS = [
+  { arabic: "اللَّهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ", trans: "O Allah, for You I have fasted and with Your provision I break my fast. (Dua for breaking fast)" },
+  { arabic: "اللَّهُمَّ إِنِّي أَسْأَلُكَ رَحْمَتَكَ وَمَغْفِرَتَكَ", trans: "O Allah, I ask You for Your mercy and Your forgiveness. (General supplication)" },
+  { arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", trans: "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire. (Quran 2:201)" },
+  { arabic: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ سُبْحَانَ اللَّهِ الْعَظِيمِ", trans: "Glory be to Allah and His praise, glory be to Allah the Magnificent. (Recommended dhikr to repeat throughout the day)" },
+  { arabic: "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ", trans: "O Allah, help me to remember You, thank You, and worship You in the best manner. (Dua of Abu Dawud)" },
+  { arabic: "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي", trans: "O Allah, You are the Pardoner, You love to pardon, so pardon me. (Laylat al-Qadr dua)" },
+  { arabic: "رَبَّنَا اغْفِرْ لَنَا ذُنُوبَنَا وَإِسْرَافَنَا فِي أَمْرِنَا", trans: "Our Lord, forgive us our sins and our excesses in our affairs. (Quran 3:147)" },
+];
+
+const PRAYERS = [
+  { name:'Fajr (Suhoor end)', time:'04:12', tag:'Suhoor' },
+  { name:'Sunrise', time:'05:47', tag:'' },
+  { name:'Dhuhr', time:'12:33', tag:'' },
+  { name:'Asr', time:'15:54', tag:'' },
+  { name:'Maghrib (Iftar)', time:'18:47', tag:'Iftar' },
+  { name:'Isha', time:'20:07', tag:'' },
+];
+
+const SUHOOR_MEALS = [
+  { ic:'🥚', nm:'Eggs (any style)', ds:'High protein, keeps you full for hours. Add some spinach or cheese.' },
+  { ic:'🌾', nm:'Oats / Porridge', ds:'Complex carbs for slow energy release throughout the day.' },
+  { ic:'🌴', nm:'Dates (3–7)', ds:'Sunnah food — rich in natural sugars and potassium.' },
+  { ic:'🥛', nm:'Full-fat yoghurt', ds:'Protein + probiotics. Add honey for natural sweetness.' },
+  { ic:'🍞', nm:'Whole grain bread', ds:'Pair with peanut butter or avocado for lasting energy.' },
+  { ic:'💧', nm:'2–3 glasses of water', ds:'Essential — prevents dehydration during the long fast.' },
+];
+
+const IFTAR_MEALS = [
+  { ic:'🌴', nm:'Dates + Water', ds:'Traditional Sunnah — simple sugars replenish energy instantly.' },
+  { ic:'🍲', nm:'Light soup', ds:'Warm soup gently prepares the stomach before heavier food.' },
+  { ic:'🥗', nm:'Fresh salad', ds:'Fiber and hydration before the main meal.' },
+  { ic:'🍗', nm:'Grilled protein', ds:'Chicken, fish or lamb — avoid fried food right after fasting.' },
+  { ic:'🍚', nm:'Rice or bread', ds:'Moderate carbs to restore energy levels.' },
+  { ic:'🍵', nm:'Herbal tea', ds:'Chamomile or mint aids digestion. Avoid caffeine.' },
+];
+
+const STREAK_MSGS = [
+  "Keep going — every fast is a step closer to Allah. 🌙",
+  "MashaAllah! Your dedication is inspiring. 💪",
+  "SubhanAllah — consistency is the key to barakah! ✨",
+  "Incredible commitment! The angels are proud. 🤲",
+  "You're building something beautiful, one fast at a time. 🌟",
+];
+
+const POSTS = [
+  { user:'Sara M.', text:'Day 5 of Ramadan — feeling so much spiritual clarity. Taraweeh last night was beautiful! 🌙', tag:'Ramadan', likes:34, time:'1h ago' },
+  { user:'Ahmed K.', text:'The Suhoor reminder saved me again this morning! Ate dates, eggs and drank 3 glasses. Feeling strong. 💪', tag:'Ramadan', likes:51, time:'3h ago' },
+  { user:'Lina R.', text:'The dua section is incredible. I\'ve been using the Laylat al-Qadr dua daily. Feel so connected. 🤲', tag:'Spiritual', likes:43, time:'8h ago' },
+  { user:'Omar T.', text:'16:8 fasting outside Ramadan is getting so much easier with this app. AI coach gave me amazing tips!', tag:'IF', likes:22, time:'1d ago' },
+  { user:'Nour A.', text:'Prayer times are accurate for Abu Dhabi! Used the meal planner for the first time — perfect Suhoor suggestions. رمضان كريم 🌙', tag:'Ramadan', likes:67, time:'2d ago' },
+];
+
+// ─── Onboarding ───────────────────────────────────────────────────────────────
+function goOb(n) {
+  document.querySelectorAll('.ob-step').forEach(e => e.classList.remove('active'));
+  document.getElementById('ob'+n).classList.add('active');
+  if(n===1){ S.name = document.getElementById('nameInput').value.trim()||'Friend'; document.getElementById('ob1H').textContent = `What's your goal, ${S.name}?`; }
+}
+function selGoal(btn,g){ document.querySelectorAll('.goal-btn').forEach(b=>b.classList.remove('sel')); btn.classList.add('sel'); S.goal=g; document.getElementById('ob1next').disabled=false; }
+let obM='🌙 Ramadan', obH=15;
+function selMode(btn,m,h){ document.querySelectorAll('#obModeList .mode-btn').forEach(b=>b.classList.remove('sel')); btn.classList.add('sel'); obM=m; obH=h; }
+function launch(){ S.mode=obM; S.modeH=obH||16; document.getElementById('onboard').classList.remove('active'); document.getElementById('main').classList.add('active'); initApp(); }
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+function initApp(){
+  document.getElementById('hdrSub').textContent = `Hey ${S.name} 👋 · ${new Date().toLocaleDateString('en-AE',{weekday:'short',month:'short',day:'numeric'})}`;
+  document.getElementById('streakN').textContent = S.streak;
+  document.getElementById('pStreak').textContent = S.streak;
+  document.getElementById('prName').textContent = S.name;
+  document.getElementById('prGoal').textContent = S.goal;
+  document.getElementById('prMode').textContent = S.mode;
+  document.getElementById('prStreak').textContent = S.streak;
+  document.getElementById('tipTxt').textContent = TIPS[new Date().getDate()%TIPS.length];
+  document.getElementById('ramDateLbl').textContent = 'Thursday, 5 March 2026 · 5 Ramadan 1447H';
+  document.getElementById('ramDay').textContent = 5;
+  document.getElementById('duaDay').textContent = 5;
+  document.getElementById('ramStreakN').textContent = S.streak;
+  document.getElementById('ramStreakMsg').textContent = STREAK_MSGS[S.streak % STREAK_MSGS.length];
+  renderDua();
+  renderCalendar();
+  renderRamCal();
+  renderPrayerTimes();
+  renderMeals();
+  renderPosts();
+  renderHydration();
+  updateTimerUI();
+  startCountdowns();
+}
+
+// ─── Dark mode ────────────────────────────────────────────────────────────────
+function toggleDark(){ S.dark=!S.dark; document.documentElement.classList.toggle('light',!S.dark); document.getElementById('dkBtn').textContent=S.dark?'☀️':'🌙'; }
+
+// ─── Tab switching ────────────────────────────────────────────────────────────
+function swTab(name,btn){
+  document.querySelectorAll('.tab-c').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.nbtn').forEach(e=>e.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='ai'){ document.getElementById('prMood').textContent=S.mood||'Not logged'; document.getElementById('prWater').textContent=S.water; }
+}
+
+// ─── Mode ─────────────────────────────────────────────────────────────────────
+function swMode(btn,m,h){
+  document.querySelectorAll('.pills .pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); S.mode=m; S.modeH=h||S.custH;
+  document.getElementById('customRow2').style.display=(m==='Custom')?'block':'none';
+  document.getElementById('prMode').textContent=m;
+  updateTimerUI();
+}
+function setCustH(v){ S.custH=parseInt(v)||16; if(S.mode==='Custom'){ S.modeH=S.custH; updateTimerUI(); } }
+
+// ─── Timer ────────────────────────────────────────────────────────────────────
+const CIRC=515;
+function updateTimerUI(){
+  const target=(S.modeH||15)*3600;
+  const pct=Math.min(S.elapsed/target,1);
+  document.getElementById('ringP').style.strokeDashoffset=CIRC*(1-pct);
+  document.getElementById('tDisp').textContent=fmt(S.elapsed);
+  document.getElementById('tGoal').textContent=`of ${S.modeH||15}h goal`;
+  document.getElementById('tPct').textContent=Math.round(pct*100)+'%';
+  document.getElementById('tStatus').textContent=S.active?(S.paused?'⏸ Paused':`🔥 Fasting · ${S.mode}`):`Ready · ${S.mode}`;
+}
+function fmt(s){ const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60; return `${p(h)}:${p(m)}:${p(sec)}`; }
+function p(n){ return String(n).padStart(2,'0'); }
+function startFast(){
+  S.active=true; S.paused=false; S.elapsed=0;
+  document.getElementById('startWrap').style.display='none';
+  document.getElementById('peBtns').style.display='flex';
+  S.timerIv=setInterval(()=>{ if(!S.paused){ S.elapsed++; updateTimerUI(); } },1000);
+  toast('Fast started! 🌙');
+}
+function togPause(){
+  S.paused=!S.paused;
+  document.getElementById('pauseBtn').textContent=S.paused?'▶ Resume':'⏸ Pause';
+  updateTimerUI();
+}
+function endFast(){
+  clearInterval(S.timerIv); S.active=false; S.paused=false;
+  const hrs=(S.elapsed/3600).toFixed(1);
+  document.getElementById('startWrap').style.display='block';
+  document.getElementById('peBtns').style.display='none';
+  S.elapsed=0; S.streak++; S.fastedDays.push(5);
+  document.getElementById('streakN').textContent=S.streak;
+  document.getElementById('pStreak').textContent=S.streak;
+  document.getElementById('prStreak').textContent=S.streak;
+  document.getElementById('ramStreakN').textContent=S.streak;
+  document.getElementById('ramStreakMsg').textContent=STREAK_MSGS[S.streak%STREAK_MSGS.length];
+  updateTimerUI(); toast(`MashaAllah! ${hrs}h fast completed 🎉`);
+}
+
+// ─── Mood ─────────────────────────────────────────────────────────────────────
+function setMood(btn,m){ document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); S.mood=m; document.getElementById('prMood').textContent=m; }
+
+// ─── Calendar ─────────────────────────────────────────────────────────────────
+function renderCalendar(){
+  const g=document.getElementById('calGrid'); g.innerHTML='';
+  ['S','M','T','W','T','F','S'].forEach(d=>{ const e=document.createElement('div'); e.className='cal-hdr'; e.textContent=d; g.appendChild(e); });
+  // March 2026: offset 0 (starts Sunday)... actually March 1 2026 = Sunday
+  for(let i=0;i<0;i++){ const e=document.createElement('div'); e.className='cal-day empty'; g.appendChild(e); }
+  for(let d=1;d<=31;d++){
+    const e=document.createElement('div'); e.className='cal-day'; e.textContent=d;
+    if(d===5) e.classList.add('today');
+    else if(S.fastedDays.includes(d)) e.classList.add('fasted');
+    else if([1,8,15,22].includes(d)) e.classList.add('pray'); // Jumu'ah
+    g.appendChild(e);
+  }
+}
+
+// ─── Ramadan 30-day calendar ──────────────────────────────────────────────────
+function renderRamCal(){
+  const g=document.getElementById('ramCalGrid'); g.innerHTML='';
+  // Ramadan started March 1
+  for(let d=1;d<=30;d++){
+    const e=document.createElement('div'); e.className='ram-cal-day';
+    const marchDay=d; // Ramadan day = March day (started March 1)
+    if(marchDay===5) e.classList.add('today');
+    else if(marchDay<5) e.classList.add('done');
+    else e.classList.add('future');
+    e.innerHTML=`<span>${d}</span>`;
+    g.appendChild(e);
+  }
+}
+
+// ─── Prayer times ─────────────────────────────────────────────────────────────
+function renderPrayerTimes(){
+  const now=new Date(); const nowM=now.getHours()*60+now.getMinutes();
+  const g=document.getElementById('prayGrid'); g.innerHTML='';
+  PRAYERS.forEach(pr=>{
+    const [hh,mm]=pr.time.split(':').map(Number);
+    const pM=hh*60+mm;
+    const isCurrent=Math.abs(pM-nowM)<60;
+    const row=document.createElement('div');
+    row.className='pray-row'+(isCurrent?' current':'');
+    row.innerHTML=`<div><span class="pray-name">${pr.name}</span>${pr.tag?`<span class="pray-tag">${pr.tag}</span>`:''}</div><span class="pray-time">${pr.time}</span>`;
+    g.appendChild(row);
+  });
+}
+
+// ─── Meal planner ─────────────────────────────────────────────────────────────
+function swMealTab(btn,tab){
+  document.querySelectorAll('.mtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); S.mealTab=tab; renderMeals();
+}
+function renderMeals(){
+  const meals=S.mealTab==='suhoor'?SUHOOR_MEALS:IFTAR_MEALS;
+  const c=document.getElementById('mealContent'); c.innerHTML='';
+  meals.forEach(m=>{ c.innerHTML+=`<div class="meal-item"><div class="meal-ic">${m.ic}</div><div><div class="meal-nm">${m.nm}</div><div class="meal-ds">${m.ds}</div></div></div>`; });
+}
+
+// ─── Duas ─────────────────────────────────────────────────────────────────────
+function renderDua(){
+  const d=DUAS[S.duaIdx];
+  document.getElementById('duaArabic').textContent=d.arabic;
+  document.getElementById('duaTrans').textContent=d.trans;
+}
+function prevDua(){ S.duaIdx=(S.duaIdx-1+DUAS.length)%DUAS.length; renderDua(); }
+function nextDua(){ S.duaIdx=(S.duaIdx+1)%DUAS.length; renderDua(); }
+
+// ─── Hydration schedule ───────────────────────────────────────────────────────
+function renderHydration(){
+  const schedule=[
+    {time:'18:47',note:'Iftar — 2 glasses with dates'},
+    {time:'19:30',note:'After Iftar meal — 1 glass'},
+    {time:'20:15',note:'Before Taraweeh — 1 glass'},
+    {time:'21:30',note:'After Taraweeh — 1 glass'},
+    {time:'23:00',note:'Before sleep — 1 glass'},
+    {time:'03:30',note:'Wake for Suhoor — 1 glass'},
+    {time:'04:00',note:'During Suhoor — 1 glass'},
+  ];
+  const c=document.getElementById('hydrationSchedule'); c.innerHTML='';
+  schedule.forEach(s=>{ c.innerHTML+=`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px"><span style="color:var(--teal);font-weight:700">${s.time}</span><span style="color:var(--muted)">${s.note}</span></div>`; });
+}
+
+// ─── Water ────────────────────────────────────────────────────────────────────
+function updateWaterUI(){
+  document.getElementById('wCount').textContent=S.water;
+  document.getElementById('wBar').style.width=Math.min(S.water/8,1)*100+'%';
+  document.getElementById('prWater').textContent=S.water;
+  document.getElementById('wSuccess').style.display=S.water>=8?'block':'none';
+}
+function addW(){ S.water=Math.min(S.water+1,12); updateWaterUI(); if(S.water===8) toast('💧 Hydration goal reached!'); }
+function remW(){ S.water=Math.max(S.water-1,0); updateWaterUI(); }
+
+// ─── Countdown ────────────────────────────────────────────────────────────────
+function startCountdowns(){
+  function tick(){
+    const now=new Date();
+    const iftar=new Date(now); iftar.setHours(18,47,0,0);
+    if(now>=iftar) iftar.setDate(iftar.getDate()+1);
+    const diff=Math.max(0,Math.floor((iftar-now)/1000));
+    const h=Math.floor(diff/3600), m=Math.floor((diff%3600)/60), s=diff%60;
+    document.getElementById('cdH').textContent=p(h);
+    document.getElementById('cdM').textContent=p(m);
+    document.getElementById('cdS').textContent=p(s);
+    const msgs=['Stay strong — every moment of fasting is rewarded 🤲','The angels record every patient breath 🌙','Your fast is a shield — remain steadfast ✨','SubhanAllah — you are doing great! 💪'];
+    document.getElementById('cdMsg').textContent=msgs[Math.floor(Date.now()/15000)%msgs.length];
+  }
+  tick(); setInterval(tick,1000);
+}
+
+// ─── AI ───────────────────────────────────────────────────────────────────────
+async function getAI(){
+  document.getElementById('aiBtn').style.display='none';
+  document.getElementById('aiLoad').style.display='flex';
+  document.getElementById('aiRes').style.display='none';
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:'You are Fast Tracker\'s AI coach specializing in Ramadan fasting. Give warm, practical, spiritually sensitive advice in 3-4 sentences. Be specific, helpful and encouraging. Use one relevant emoji per sentence. Reference Ramadan or Islamic context when appropriate.',
+        messages:[{role:'user',content:`Profile: Name: ${S.name}, Goal: ${S.goal}, Mode: ${S.mode}, Streak: ${S.streak} days, Mood: ${S.mood||'not logged'}, Water: ${S.water}/8, Location: Abu Dhabi UAE. Ramadan Day 5. Give personalized Ramadan fasting advice.`}]
+      })
+    });
+    const data=await r.json();
+    document.getElementById('aiTxt').textContent=data.content?.[0]?.text||fallback();
+  } catch{ document.getElementById('aiTxt').textContent=fallback(); }
+  document.getElementById('aiLoad').style.display='none';
+  document.getElementById('aiRes').style.display='block';
+  document.getElementById('aiBtn').style.display='block';
+  document.getElementById('aiBtn').textContent='🔄 Refresh Advice';
+}
+function fallback(){ return `${S.name||'Friend'}, your ${S.streak}-day streak is truly inspiring — MashaAllah! 🌙 Stay hydrated between Iftar and Suhoor, aiming for 8 glasses across the night. 💧 The last third of the night is especially blessed — consider Tahajjud and extra dua. 🤲 Keep going — Ramadan is a marathon of the soul, not just a fast! ✨`; }
+
+// ─── Community ────────────────────────────────────────────────────────────────
+function renderPosts(){
+  const feed=document.getElementById('postsFeed'); feed.innerHTML='';
+  S.posts||( S.posts=POSTS );
+  S.posts.forEach((p,i)=>{
+    const liked=S.likedPosts.includes(i);
+    const div=document.createElement('div'); div.className='post-card';
+    div.innerHTML=`<div class="post-hdr"><div class="post-av">${p.user[0]}</div><div><div class="post-user">${p.user}${p.tag?`<span class="post-tag">${p.tag}</span>`:''}</div><div class="post-time">${p.time}</div></div></div><div class="post-txt">${p.text}</div><button class="like-btn ${liked?'liked':''}" onclick="togLike(${i})">${liked?'❤️':'🤍'} ${p.likes+(liked?1:0)}</button>`;
+    feed.appendChild(div);
+  });
+}
+function togLike(i){ S.likedPosts.includes(i)?S.likedPosts=S.likedPosts.filter(x=>x!==i):S.likedPosts.push(i); renderPosts(); }
+function addPost(){
+  const el=document.getElementById('postIn'); const txt=el.value.trim(); if(!txt) return;
+  if(!S.posts) S.posts=POSTS;
+  S.posts.unshift({user:S.name||'You',text:txt,tag:'',likes:0,time:'Just now'});
+  el.value=''; renderPosts(); toast('Posted! 🌙');
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); }
+
+// init tip
+document.getElementById('tipTxt')&&(document.getElementById('tipTxt').textContent=TIPS[0]);
+S.posts=POSTS;
+</script>
+</body>
+</html>
